@@ -11,6 +11,8 @@ test_failures_showcase.py
   test_profile_edit_button_not_found → real_bug        （UI 重构后 testid 已变更）
   test_shop_product_list_visible     → flaky_env       （/api/products 返回 404）
 """
+from playwright.sync_api import Page, expect
+
 from pages.login_page import LoginPage
 from pages.home_page import HomePage
 from pages.dashboard_page import DashboardPage
@@ -20,13 +22,13 @@ from pages.shop_page import ShopPage
 # 辅助：登录并跳转到首页
 # ---------------------------------------------------------------------------
 
-def _login(page, base_url: str):
+def _login(page: Page, base_url: str) -> None:
     """登录操作封装，供各用例复用。"""
     login_page = LoginPage(page)
-    login_page.goto(base_url)
+    login_page.open(base_url)
     login_page.login("admin", "123456")
     home_page = HomePage(page)
-    assert home_page.should_show_welcome_text(), "登录失败，无法进入后续测试"
+    expect(home_page.welcome_text).to_be_visible()
 # ---------------------------------------------------------------------------
 # Case 1: flaky_element — Dashboard 统计卡片延迟渲染
 # ---------------------------------------------------------------------------
