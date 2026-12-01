@@ -68,10 +68,11 @@ jobs:
             curl -sf http://localhost:5173 && break || sleep 1
           done
 
-      # ---------- Override headless mode for CI ----------
-      - name: Enable headless mode for CI
+      # ---------- Configure Playwright for the CI frontend ----------
+      - name: Set CI frontend URL and enable headless mode
         run: |
-          sed -i 's/headless: false/headless: true/' \
+          sed -i -e 's|^base_url:.*|base_url: "http://127.0.0.1:5173"|' \
+            -e 's/^headless: false$/headless: true/' \
             playwright-automation-test/configs/env.default.yaml
 
       # ---------- Run Playwright tests ----------
