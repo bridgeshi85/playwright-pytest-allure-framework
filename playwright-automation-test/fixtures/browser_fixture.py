@@ -22,12 +22,12 @@ def create_context(browser, test_directory, locale="en-US"):
     :rtype: tuple[playwright.sync_api.BrowserContext, pathlib.Path]
     """
     # Place videos alongside screenshots under the unified output root.
-    # test_directory is output/screenshots/<run-id>
+    # test_directory is <artifact-root>/screenshots/<attempt-id>.
     output_root = test_directory.parent.parent
     video_dir = output_root / "videos" / test_directory.name
     video_dir.mkdir(parents=True, exist_ok=True)
 
-    # Traces directory: output/traces/<run-id>
+    # Traces share the screenshot directory’s attempt ID.
     trace_dir = output_root / "traces" / test_directory.name
     trace_dir.mkdir(parents=True, exist_ok=True)
 
