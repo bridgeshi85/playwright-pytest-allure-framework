@@ -1,12 +1,52 @@
 import os
+from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import mkdtemp
+from typing import TYPE_CHECKING
+
 import allure
 from utils.config_loader import load_config
 # Import fixtures to ensure they are registered
-from fixtures.report_fixture import save_screenshot, test_directory
+from fixtures.report_fixture import (
+    ARTIFACT_ROOT,
+    save_screenshot,
+    test_directory,
+)
 from fixtures.browser_fixture import *
 from fixtures.har_fixture import har_context
 
+if TYPE_CHECKING:
+    from xdist.workermanage import WorkerController
+
 logger = logging.getLogger(__name__)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    """Select artifact paths before pytest configures file logging."""
+    output = config.rootpath / "output"
+    worker = getattr(config, "workerinput", None)
+
+    if worker is not None:
+        artifact_root = Path(worker["artifact_root"])
+    elif os.getenv("CI") or os.getenv("JENKINS_URL"):
+        artifact_root = output
+    else:
+        runs = output / "runs"
+        runs.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        artifact_root = Path(mkdtemp(prefix=f"{stamp}-", dir=runs))
+
+    config.stash[ARTIFACT_ROOT] = artifact_root
+    if config.getoption("log_file") is None:
+        log_name = f'{worker["workerid"]}.log' if worker else "test.log"
+        config.option.log_file = str(artifact_root / "logs" / log_name)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_configure_node(node: "WorkerController") -> None:
+    """Send the controller's artifact directory to an xdist worker."""
+    node.workerinput["artifact_root"] = str(node.config.stash[ARTIFACT_ROOT])
 
 
 def pytest_addoption(parser):
@@ -35,7 +75,7 @@ def config(pytestconfig):
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_runtest_makereport(item, call):
     """
-    测试失败时截图并保存页面源代码到目录output/screenshots/日期-x 比如 output/screenshots/2024-06-01-2
+    测试失败时将截图和页面源代码保存在本次尝试的产物目录中。
     并将其附加到 Allure 报告中
     生成的文件命名为 {测试用例名称}.png 和 {测试用例名称}.html
     例如：test_login.png, test_login.html
