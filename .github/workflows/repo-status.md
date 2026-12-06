@@ -1,12 +1,11 @@
 ---
 description: |
-  This workflow creates daily repo status reports. It gathers recent repository
+  This workflow creates repo status reports on demand. It gathers recent repository
   activity (issues, PRs, discussions, releases, code changes) and generates
   engaging GitHub issues with productivity insights, community highlights,
   and project recommendations.
 
 on:
-  schedule: daily
   workflow_dispatch:
 
 permissions:
@@ -39,7 +38,7 @@ source-sha: "139fa09ef17cde4135e696ff8e7af09bc5ddfa6e"
 
 # Repo Status
 
-Create an upbeat daily status report for the repo as a GitHub issue.
+Create an upbeat status report for the repo as a GitHub issue.
 
 ## What to include
 
