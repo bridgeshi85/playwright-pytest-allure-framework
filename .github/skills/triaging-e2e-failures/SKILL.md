@@ -6,13 +6,15 @@ description: Diagnose Playwright and pytest E2E failures using traces, DOM snaps
 # Triaging E2E Failures — AI Skill
 
 > **触发词**：`分析E2E失败`、`分析trace`、`分析playwright失败`、`生成根因报告`、`请分析测试结果`
-> **适用**：本仓库 `playwright-automation-test/` 下的 Playwright + pytest 用例
+> **适用**：Playwright + pytest 用例（Healer / Triage）
+
+在本仓库中进入 `playwright-automation-test/`，在独立项目中进入包含 `conftest.py` 的测试项目根目录。激活项目虚拟环境，确保 `python` 可用。执行下列命令时，将 `SKILL_DIR` 设为当前加载的 `SKILL.md` 所在目录的绝对路径。`references/`、`assets/` 和 `scripts/` 均相对于该目录。
 
 ---
 
 ## 输入数据目录
 
-测试运行后，失败证据自动保存在以下三个目录（路径均相对于 `playwright-automation-test/`）：
+测试运行后，失败证据自动保存在以下三个目录（路径均相对于测试工作目录）：
 
 | 目录 | 内容 | 说明 |
 |------|------|------|
@@ -31,7 +33,7 @@ description: Diagnose Playwright and pytest E2E failures using traces, DOM snaps
 | **Step 1** 收集 | Python 脚本+ 日志读取 | `parse_trace.py` + `extract_dom.py` + `test.log` | 文本摘要（trace）+ 清洁 DOM（HTML）+ 日志片段 |
 | **Step 2** 分类 | AI 推理 | `references/triage_rules.md` | 类别 + 置信度 + 关键证据 |
 | **Step 3** 报告 | AI 生成 | `assets/report_template.md` | 标准化 Markdown 根因报告（汇总表） |
-| **Step 4** 修复 | AI 推理（可选） | `references/fix_patterns.md` | 可执行修复代码（仅 flaky_element） |
+| **Step 4** 修复 | AI 推理（可选） | `references/fix_patterns.md` | 可执行修复代码（仅限置信度 ≥ 0.7 的可修复问题，需用户确认） |
 
 > 脚本只做纯机械解析，AI 完成所有推理和输出。
 
@@ -44,8 +46,8 @@ description: Diagnose Playwright and pytest E2E failures using traces, DOM snaps
 **1a. 枚举所有失败目录**
 
 ```bash
-ls playwright-automation-test/output/traces/
-ls playwright-automation-test/output/screenshots/
+ls output/traces/
+ls output/screenshots/
 ```
 
 **默认分析全部目录中的全部失败用例**，不限于最新一次运行。
@@ -53,11 +55,11 @@ ls playwright-automation-test/output/screenshots/
 
 **1b. 解析 trace → 提取 action 序列 + console errors**
 
-对每个失败用例（traces 目录下每个 .zip）执行（从项目根 `pw-pytest-allure/` 运行）：
+对每个失败用例（traces 目录下每个 .zip）执行：
 
 ```bash
-python .github/skills/triaging-e2e-failures/scripts/parse_trace.py \
-    playwright-automation-test/output/traces/<YYYY-MM-DD-序号>/<test_name>.zip
+bash "$SKILL_DIR/run.sh" \
+    output/traces/<YYYY-MM-DD-序号>/<test_name>.zip
 ```
 
 输出包含：
@@ -71,8 +73,8 @@ python .github/skills/triaging-e2e-failures/scripts/parse_trace.py \
 对应 screenshots 目录下的同名 .html 文件：
 
 ```bash
-python .github/skills/triaging-e2e-failures/scripts/extract_dom.py \
-    playwright-automation-test/output/screenshots/<YYYY-MM-DD-序号>/<test_name>.html
+python "$SKILL_DIR/scripts/extract_dom.py" \
+    output/screenshots/<YYYY-MM-DD-序号>/<test_name>.html
 ```
 
 输出 `#root` div 内容（或 `<body>` fallback），保留 `data-testid` 属性，去除所有 `<style>` / `<script>`。
@@ -85,7 +87,7 @@ python .github/skills/triaging-e2e-failures/scripts/extract_dom.py \
 ```bash
 # 示例：提取单个用例的日志片段
 grep -A 50 "TEST START: test_profile_edit_button_not_found" \
-    playwright-automation-test/output/logs/test.log | \
+    output/logs/test.log | \
     grep -B 0 -m 1 "TEST END: test_profile_edit_button_not_found" -A 0
 ```
 
@@ -93,7 +95,7 @@ grep -A 50 "TEST START: test_profile_edit_button_not_found" \
 
 ### Step 2：读取摘要 → 参照 `references/triage_rules.md` 分类
 
-读取 `.github/skills/triaging-e2e-failures/references/triage_rules.md`，综合以下三类信息判断：
+读取 `references/triage_rules.md`，综合以下三类信息判断：
 
 | 信息来源 | 主要用途 |
 |----------|----------|
@@ -131,9 +133,9 @@ grep -A 50 "TEST START: test_profile_edit_button_not_found" \
 
 ### Step 3：按 `assets/report_template.md` 输出报告
 
-严格遵循 `.github/skills/triaging-e2e-failures/assets/report_template.md` 模板结构，输出汇总表（每个失败用例一行）。
+严格遵循 `assets/report_template.md` 模板结构，输出汇总表（每个失败用例一行）。
 
-报告输出完毕后，将报告内容保存为本地 Markdown 文件，路径为项目根目录下：
+报告输出完毕后，将报告内容保存为本地 Markdown 文件，路径为测试工作目录下：
 
 ```
 e2e-failure-triage-report-<YYYY-MM-DD>.md
@@ -176,8 +178,8 @@ e2e-failure-triage-report-<YYYY-MM-DD>.md
 解析 Playwright trace.zip，提取 action 序列 + console errors。
 
 ```bash
-python .github/skills/triaging-e2e-failures/scripts/parse_trace.py <trace.zip>
-python .github/skills/triaging-e2e-failures/scripts/parse_trace.py <trace.zip> --json
+bash "$SKILL_DIR/run.sh" <trace.zip>
+bash "$SKILL_DIR/run.sh" <trace.zip> --json
 ```
 
 ### `extract_dom.py`
@@ -185,8 +187,8 @@ python .github/skills/triaging-e2e-failures/scripts/parse_trace.py <trace.zip> -
 从 `page.content()` 保存的 HTML 中提取 `#root` div，去除 Ant Design CSS-in-JS 注入的样式噪音。
 
 ```bash
-python .github/skills/triaging-e2e-failures/scripts/extract_dom.py <html_file>
-python .github/skills/triaging-e2e-failures/scripts/extract_dom.py <html_file> --out clean.html
+python "$SKILL_DIR/scripts/extract_dom.py" <html_file>
+python "$SKILL_DIR/scripts/extract_dom.py" <html_file> --out clean.html
 ```
 
 ---

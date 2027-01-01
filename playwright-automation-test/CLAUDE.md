@@ -15,10 +15,6 @@ playwright-automation-test/
 ├── utils/ # 工具函数
 ├── data/ # 参数化测试数据（JSON）
 ├── specs/ # planner 生成的 spec.yaml（中间产物）
-├── .claude/skills/ # Claude Code Skills
-│ ├── triaging-e2e-failures/ # E2E 失败根因分析
-│ ├── playwright-test-planner/ # 页面探索 → spec.yaml
-│ └── playwright-test-generator/ # spec.yaml → POM + 测试代码
 └── conftest.py
 ```
 
@@ -83,7 +79,7 @@ playwright-automation-test/
 
 ## Skills 使用
 
-本目录包含三个 Claude Code Skills，按以下场景触发：
+三个测试 Skills 的源文件位于仓库根目录的 `.github/skills/`。在仓库根目录按 [README](../README.md#playwright-skills) 安装到 Claude Code 或 Codex，测试命令在 `playwright-automation-test/` 中运行。
 
 | 场景 | Skill |
 |------|-------|
@@ -91,4 +87,4 @@ playwright-automation-test/
 | 探索页面结构、生成 spec.yaml | `playwright-test-planner` |
 | 读 spec.yaml、生成 POM + 测试代码 | `playwright-test-generator` |
 
-典型工作流：`playwright-test-planner` → 确认 spec → `playwright-test-generator`
+典型工作流：`playwright-test-planner` → 确认 spec → `playwright-test-generator` → 失败时用 Healer（`triaging-e2e-failures`）分析。

@@ -8,6 +8,7 @@
 
 ```
 playwright-pytest-allure-framework/
+├── .github/skills/               ← Planner、Generator、Healer（Triage）等 Skills
 ├── playwright-automation-test/   ← 主测试项目
 │   ├── CLAUDE.md                 ← 编码规范、测试规范、Skills 使用方式
 │   ├── configs/                  ← 环境配置
@@ -16,7 +17,6 @@ playwright-pytest-allure-framework/
 │   ├── tests/                    ← 测试用例
 │   ├── utils/                    ← 工具函数
 │   ├── data/                     ← 参数化数据
-│   ├── .claude/skills/           ← Claude Code Skills（triaging / planner / generator）
 │   └── conftest.py
 ├── demo-frontend/                ← 被测前端 demo
 ├── jenkins/                      ← Jenkins pipeline 配置
