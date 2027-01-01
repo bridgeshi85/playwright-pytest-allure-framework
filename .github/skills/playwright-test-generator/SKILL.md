@@ -9,6 +9,8 @@ description: >
 
 # Playwright Test Generator Skill
 
+在本仓库中使用 `playwright-automation-test/` 作为测试工作目录，在独立项目中使用包含 `conftest.py` 的测试项目根目录。以下命令和项目文件路径均相对于该目录。生成代码前，确认用户已审核对应的 spec。
+
 读取 `specs/{feature}_spec.yaml` → 生成 Page Object + 测试用例 → 用 venv pytest 验证。
 
 **输入来源只有 spec.yaml，不允许在没有 spec 的情况下直接生成代码。**
@@ -237,8 +239,8 @@ class TestLogin:
 ### Step 4：测试运行验证
 
 ```bash
-# macOS / Linux（本项目环境）
-venv/bin/python -m pytest tests/test_{feature}.py -v
+# 先激活项目虚拟环境，例如 source .venv/bin/activate 或 source venv/bin/activate
+python -m pytest tests/test_{feature}.py -v
 ```
 
 测试结果处理：

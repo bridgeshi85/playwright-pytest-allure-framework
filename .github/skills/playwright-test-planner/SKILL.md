@@ -10,6 +10,8 @@ description: >
 
 # Playwright Test Planner Skill
 
+在本仓库中使用 `playwright-automation-test/` 作为测试工作目录，在独立项目中使用包含 `conftest.py` 的测试项目根目录。以下命令和项目文件路径均相对于该目录。以本 `SKILL.md` 所在目录为基准读取 `references/spec-schema.md`。
+
 通过浏览器快照分析页面结构 → 提取元素信息 → 输出 `specs/{feature}_spec.yaml`。工作流共 4 步：理解意图 → 探索页面结构（含交互后状态推断）→ 设计场景 → 输出 spec。
 
 **你不写任何 Python 代码，不生成 POM，不生成测试文件。**

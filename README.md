@@ -243,9 +243,36 @@ def test_login_success(page, config):
 3. Use fixtures from `conftest.py`
 4. Follow existing naming conventions
 
-## 🤖 AI Skill: E2E Failure Root Cause Analysis (Triaging E2E Failures)
+## Playwright Skills
 
-This project includes a built-in AI Skill that automatically analyzes failed Playwright test cases, identifies root causes, and generates structured triage reports.
+Run this command from the root of the project where you want to use the skills.
+It requires Node.js and npm and installs all three skills for Claude Code and Codex in the current project.
+
+```bash
+npx skills add bridgeshi85/playwright-pytest-allure-framework \
+  --skill playwright-test-planner playwright-test-generator triaging-e2e-failures \
+  --agent claude-code codex -y
+```
+
+| Role | Skill | Example prompt |
+|------|-------|----------------|
+| Planner | [playwright-test-planner](.github/skills/playwright-test-planner/SKILL.md) | Explore the login page at http://localhost:3000 and plan successful and failed logins. |
+| Generator | [playwright-test-generator](.github/skills/playwright-test-generator/SKILL.md) | Generate page objects and pytest tests from the approved `specs/login_spec.yaml`. |
+| Healer (Triage) | [triaging-e2e-failures](.github/skills/triaging-e2e-failures/SKILL.md) | Analyze the latest failed login trace and suggest a fix. |
+
+For a single skill and client, keep only the names you need. For example, install Planner for Claude Code with
+
+```bash
+npx skills add bridgeshi85/playwright-pytest-allure-framework --skill playwright-test-planner --agent claude-code -y
+```
+
+Enable [Playwright MCP](https://github.com/microsoft/playwright-mcp) in your client before using Planner.
+Use `playwright-automation-test/` as the test working directory in this repository.
+In a standalone pytest project, use the directory containing `conftest.py`.
+Review the generated spec before asking Generator to write and run tests in the project virtual environment.
+If a test fails, Healer can analyze the artifacts described below.
+
+## Healer (Triage) — E2E Failure Root Cause Analysis
 
 ### Trigger Phrases
 
@@ -260,7 +287,7 @@ Use any of the following phrases in your AI conversation to activate the skill:
 | **Step 1 — Collect** | Automatically reads `output/traces/`, `output/screenshots/`, and `output/logs/test.log`; parses trace, DOM snapshots, and logs |
 | **Step 2 — Classify** | Applies rules from `triage_rules.md` to classify each failure by root cause category and confidence score |
 | **Step 3 — Report** | Generates a summary table and per-failure details using the standard template; auto-saves as `e2e-failure-triage-report-<YYYY-MM-DD>.md` |
-| **Step 4 — Fix** | For `flaky_test` failures with confidence ≥ 0.7, optionally generates an automated code fix |
+| **Step 4 — Fix** | Proposes fixes for actionable failures such as renamed selectors. Applies a fix only with user confirmation and confidence ≥ 0.7. |
 
 ### Failure Classification System
 
@@ -276,8 +303,9 @@ Use any of the following phrases in your AI conversation to activate the skill:
 ### Skill File Structure
 
 ```
-.claude/skills/triaging-e2e-failures/
+.github/skills/triaging-e2e-failures/
 ├── SKILL.md                        # Skill main instruction (execution flow)
+├── run.sh                          # Trace parser entry point
 ├── assets/
 │   └── report_template.md          # Report output template
 ├── references/
@@ -323,7 +351,7 @@ The planner enforces strict locator quality — dynamic classes, style classes, 
 ### Skill File Structure
 
 ```
-.claude/skills/playwright-test-planner/
+.github/skills/playwright-test-planner/
 ├── SKILL.md                    # Skill instruction (execution flow)
 └── references/
     └── spec-schema.md          # spec.yaml field reference
@@ -371,7 +399,7 @@ playwright-automation-test/
 ### Skill File Structure
 
 ```
-.claude/skills/playwright-test-generator/
+.github/skills/playwright-test-generator/
 └── SKILL.md                    # Skill instruction (code generation rules)
 ```
 
